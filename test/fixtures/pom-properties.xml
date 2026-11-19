@@ -5,20 +5,18 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.example</groupId>
-    <artifactId>test-project-properties</artifactId>
+    <artifactId>test-properties</artifactId>
     <version>1.0.0-SNAPSHOT</version>
     <packaging>jar</packaging>
 
-    <name>Test Project — Property Versions</name>
-    <description>Maven project whose dependency versions are set via properties, for e2e remediation tests.</description>
+    <name>Test Project (Property Versions)</name>
+    <description>Maven project with property-based version refs for integration tests</description>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>
         <maven.compiler.target>17</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-
-        <!-- Known-vulnerable versions; remediation should bump these properties. -->
-        <commons-text.version>1.9</commons-text.version>
+        <commons.text.version>1.9</commons.text.version>
         <jackson.version>2.14.0</jackson.version>
     </properties>
 
@@ -26,7 +24,7 @@
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-text</artifactId>
-            <version>${commons-text.version}</version>
+            <version>${commons.text.version}</version>
         </dependency>
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

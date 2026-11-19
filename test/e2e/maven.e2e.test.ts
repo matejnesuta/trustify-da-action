@@ -2,7 +2,6 @@ import { copyFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi } from 'vitest';
-import { describe } from './helpers.js';
 import * as core from '@actions/core';
 import { runRemediateMode } from '../../src/modes/remediate.js';
 import { runCheckMode } from '../../src/modes/check.js';
@@ -39,7 +38,7 @@ function remediateConfig(overrides: Partial<ActionConfig> = {}): ActionConfig {
 
 describe('Maven — property-based versions (e2e)', () => {
   it('finds remediations for a Maven project with property-based versions', async () => {
-    await copyFile(join(here, '../fixtures/pom-properties.xml'), join(workspace(), 'pom.xml'));
+    await copyFile(join(here, '../fixtures/maven/pom-properties.xml'), join(workspace(), 'pom.xml'));
     process.env.GITHUB_WORKSPACE = workspace();
     const outputs = new Map<string, unknown>();
     vi.spyOn(core, 'setOutput').mockImplementation((name, value) => { outputs.set(name, value); });
@@ -57,7 +56,7 @@ describe('Maven — property-based versions (e2e)', () => {
 
 describe('Maven — recursive property versions (e2e)', () => {
   it('handles a POM with recursive property references without crashing', async () => {
-    await copyFile(join(here, '../fixtures/pom-recursive-props.xml'), join(workspace(), 'pom.xml'));
+    await copyFile(join(here, '../fixtures/maven/pom-recursive-props.xml'), join(workspace(), 'pom.xml'));
     process.env.GITHUB_WORKSPACE = workspace();
     const outputs = new Map<string, unknown>();
     vi.spyOn(core, 'setOutput').mockImplementation((name, value) => { outputs.set(name, value); });
@@ -76,7 +75,7 @@ describe('Maven — recursive property versions (e2e)', () => {
 
 describe('Maven — malformed POM (e2e)', () => {
   it('fails gracefully without an unhandled crash for a malformed POM', async () => {
-    await copyFile(join(here, '../fixtures/pom-malformed.xml'), join(workspace(), 'pom.xml'));
+    await copyFile(join(here, '../fixtures/maven/pom-malformed.xml'), join(workspace(), 'pom.xml'));
     process.env.GITHUB_WORKSPACE = workspace();
     const outputs = new Map<string, unknown>();
     vi.spyOn(core, 'setOutput').mockImplementation((name, value) => { outputs.set(name, value); });
@@ -112,7 +111,7 @@ describe('Maven — malformed POM (e2e)', () => {
 
 describe('Maven — formatting preservation (e2e)', () => {
   it('preserves XML comments and blank lines after a version property update', async () => {
-    await copyFile(join(here, '../fixtures/pom-formatted.xml'), join(workspace(), 'pom.xml'));
+    await copyFile(join(here, '../fixtures/maven/pom-formatted.xml'), join(workspace(), 'pom.xml'));
     process.env.GITHUB_WORKSPACE = workspace();
     const result = await runRemediation(workspace(), { dryRun: true });
 

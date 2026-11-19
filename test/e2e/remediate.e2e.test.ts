@@ -2,7 +2,6 @@ import { copyFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { describe } from './helpers.js';
 import * as core from '@actions/core';
 import { runRemediateMode } from '../../src/modes/remediate.js';
 import type { ActionConfig } from '../../src/config.js';
@@ -16,7 +15,7 @@ describe('remediate mode (e2e)', () => {
   beforeAll(async () => {
     // Copy the vulnerable fixture into the shared workspace so remediation
     // never edits the repo's own fixture.
-    await copyFile(join(here, '../fixtures/pom.xml'), join(process.env.E2E_WORKSPACE!, 'pom.xml'));
+    await copyFile(join(here, '../fixtures/maven/pom.xml'), join(process.env.E2E_WORKSPACE!, 'pom.xml'));
     process.env.GITHUB_WORKSPACE = process.env.E2E_WORKSPACE!;
   });
 

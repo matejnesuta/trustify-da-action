@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 describe('sbom mode (e2e)', () => {
   beforeAll(async () => {
-    await copyFile(join(here, '../fixtures/pom.xml'), join(process.env.E2E_WORKSPACE!, 'pom.xml'));
+    await copyFile(join(here, '../fixtures/maven/pom.xml'), join(process.env.E2E_WORKSPACE!, 'pom.xml'));
     process.env.GITHUB_WORKSPACE = process.env.E2E_WORKSPACE!;
     // RUNNER_TEMP is sbom-specific: the mode writes .cdx.json files there.
     process.env.RUNNER_TEMP = await mkdtemp(join(tmpdir(), 'trustify-da-action-e2e-sbom-tmp-'));

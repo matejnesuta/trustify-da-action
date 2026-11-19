@@ -2,7 +2,6 @@ import { copyFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { describe } from './helpers.js';
 import * as core from '@actions/core';
 import { runCheckMode } from '../../src/modes/check.js';
 import type { ActionConfig } from '../../src/config.js';
@@ -13,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 describe('check mode (e2e)', () => {
   beforeAll(async () => {
-    await copyFile(join(here, '../fixtures/pom.xml'), join(process.env.E2E_WORKSPACE!, 'pom.xml'));
+    await copyFile(join(here, '../fixtures/maven/pom.xml'), join(process.env.E2E_WORKSPACE!, 'pom.xml'));
     process.env.GITHUB_WORKSPACE = process.env.E2E_WORKSPACE!;
   });
 

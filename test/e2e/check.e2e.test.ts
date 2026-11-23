@@ -68,4 +68,16 @@ describe('check mode (e2e)', () => {
     expect(Number(outputs.get('critical-count'))).toBeGreaterThanOrEqual(0);
     expect(Number(outputs.get('high-count'))).toBeGreaterThanOrEqual(0);
   });
+
+  it('succeeds with source filtering (osv source only)', async () => {
+    const outputs = new Map<string, unknown>();
+    vi.spyOn(core, 'setOutput').mockImplementation((name, value) => {
+      outputs.set(name, value);
+    });
+
+    await runCheckMode(makeConfig({ sources: ['osv'] }));
+
+    expect(Number(outputs.get('critical-count'))).toBeGreaterThanOrEqual(0);
+    expect(Number(outputs.get('high-count'))).toBeGreaterThanOrEqual(0);
+  });
 });

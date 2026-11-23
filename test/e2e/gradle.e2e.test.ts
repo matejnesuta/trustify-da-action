@@ -1,5 +1,6 @@
-import { copyFile, mkdir } from 'node:fs/promises';
+import { cp, mkdtemp, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import * as core from '@actions/core';
@@ -10,7 +11,6 @@ import type { ActionConfig } from '../../src/config.js';
 // Exercises remediate mode with Gradle TOML version catalogs against the REAL
 // JS client and shared stage backend. Skipped unless TRUSTIFY_DA_BACKEND_URL is set.
 const here = dirname(fileURLToPath(import.meta.url));
-const workspace = () => process.env.E2E_WORKSPACE!;
 const gradleFixtures = join(here, '../fixtures/gradle');
 
 function remediateConfig(overrides: Partial<ActionConfig> = {}): ActionConfig {
@@ -29,15 +29,19 @@ function remediateConfig(overrides: Partial<ActionConfig> = {}): ActionConfig {
   };
 }
 
-async function setupGradleProject(tomlFixture: string, buildFixture = 'build.gradle.kts'): Promise<void> {
-  const gradleDir = join(workspace(), 'gradle');
-  await mkdir(gradleDir, { recursive: true });
-  await Promise.all([
-    copyFile(join(gradleFixtures, tomlFixture), join(gradleDir, 'libs.versions.toml')),
-    copyFile(join(gradleFixtures, buildFixture), join(workspace(), 'build.gradle.kts')),
-    copyFile(join(gradleFixtures, 'settings.gradle.kts'), join(workspace(), 'settings.gradle.kts')),
-  ]);
-  process.env.GITHUB_WORKSPACE = workspace();
+/**
+ * Copies a named fixture folder into a fresh temp directory and returns the
+ * path. Each describe block gets its own directory, so there is no shared
+ * workspace state between suites.
+ */
+async function setupFixture(fixtureName: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), `trustify-da-gradle-${fixtureName}-`));
+  await cp(join(gradleFixtures, fixtureName), dir, { recursive: true });
+  const summaryFile = join(dir, 'summary.md');
+  await writeFile(summaryFile, '');
+  process.env.GITHUB_STEP_SUMMARY = summaryFile;
+  process.env.GITHUB_WORKSPACE = dir;
+  return dir;
 }
 
 // ---------------------------------------------------------------------------
@@ -45,7 +49,7 @@ async function setupGradleProject(tomlFixture: string, buildFixture = 'build.gra
 // ---------------------------------------------------------------------------
 
 describe('Gradle — TOML centralized versions (e2e)', () => {
-  beforeAll(() => setupGradleProject('libs-vulnerable.versions.toml'));
+  beforeAll(() => setupFixture('vulnerable'));
 
   it('finds remediations for a Gradle TOML catalog with version.ref entries', async () => {
     const outputs = new Map<string, unknown>();
@@ -63,7 +67,7 @@ describe('Gradle — TOML centralized versions (e2e)', () => {
 // ---------------------------------------------------------------------------
 
 describe('Gradle — inline versions (e2e)', () => {
-  beforeAll(() => setupGradleProject('libs-inline.versions.toml'));
+  beforeAll(() => setupFixture('inline'));
 
   it('finds remediations for a Gradle TOML catalog with inline version entries', async () => {
     const outputs = new Map<string, unknown>();
@@ -77,13 +81,13 @@ describe('Gradle — inline versions (e2e)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// No matching remediations (up-to-date deps with no known CVEs)
+// No matching remediations (no TOML manifest — findManifests returns empty)
 // ---------------------------------------------------------------------------
 
 describe('Gradle — no matching remediations (e2e)', () => {
-  beforeAll(() => setupGradleProject('libs-safe.versions.toml', 'build-safe.gradle.kts'));
+  beforeAll(() => setupFixture('safe'));
 
-  it('returns zero remediations for a catalog with no known-vulnerable deps', async () => {
+  it('returns zero remediations when the workspace has no TOML manifest', async () => {
     const outputs = new Map<string, unknown>();
     vi.spyOn(core, 'setOutput').mockImplementation((name, value) => { outputs.set(name, value); });
 
@@ -98,10 +102,14 @@ describe('Gradle — no matching remediations (e2e)', () => {
 // ---------------------------------------------------------------------------
 
 describe('Gradle — formatting preservation (e2e)', () => {
-  beforeAll(() => setupGradleProject('libs-formatted.versions.toml'));
+  let dir: string;
+
+  beforeAll(async () => {
+    dir = await setupFixture('formatted');
+  });
 
   it('preserves TOML comments and blank lines after a version entry update', async () => {
-    const result = await runRemediation(workspace(), { dryRun: true });
+    const result = await runRemediation(dir, { dryRun: true });
 
     if (result.groups.length === 0) {
       // No remediation available from backend — formatting cannot be verified.

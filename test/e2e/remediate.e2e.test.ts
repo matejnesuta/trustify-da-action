@@ -19,13 +19,8 @@ describe('remediate mode (e2e)', () => {
     process.env.GITHUB_WORKSPACE = process.env.E2E_WORKSPACE!;
   });
 
-  it('finds remediations for a vulnerable Maven project', async () => {
-    const outputs = new Map<string, unknown>();
-    vi.spyOn(core, 'setOutput').mockImplementation((name, value) => {
-      outputs.set(name, value);
-    });
-
-    const config: ActionConfig = {
+  function makeConfig(overrides: Partial<ActionConfig> = {}): ActionConfig {
+    return {
       mode: 'remediate',
       backendUrl: null,
       providers: [],
@@ -36,10 +31,62 @@ describe('remediate mode (e2e)', () => {
       branchPrefix: 'trustify-da',
       remediation: {},
       failOn: {},
+      ...overrides,
     };
+  }
 
-    await runRemediateMode(config);
+  it('finds remediations for a vulnerable Maven project', async () => {
+    const outputs = new Map<string, unknown>();
+    vi.spyOn(core, 'setOutput').mockImplementation((name, value) => {
+      outputs.set(name, value);
+    });
+
+    await runRemediateMode(makeConfig());
 
     expect(Number(outputs.get('remediation-count'))).toBeGreaterThan(0);
+  });
+
+  async function collectRemediateOutputs(config: ActionConfig): Promise<Map<string, unknown>> {
+    const outputs = new Map<string, unknown>();
+    vi.spyOn(core, 'setOutput').mockImplementation((name, value) => {
+      outputs.set(name, value);
+    });
+    await runRemediateMode(config);
+    return outputs;
+  }
+
+  it('provider filtering (rhtpa only) returns no more remediations than unfiltered', async () => {
+    const unfiltered = await collectRemediateOutputs(makeConfig());
+    const filtered = await collectRemediateOutputs(makeConfig({ providers: ['rhtpa'] }));
+
+    expect(Number(filtered.get('remediation-count'))).toBeLessThanOrEqual(
+      Number(unfiltered.get('remediation-count'))
+    );
+  });
+
+  it('source filtering (osv-github only) returns no more remediations than unfiltered', async () => {
+    const unfiltered = await collectRemediateOutputs(makeConfig());
+    const filtered = await collectRemediateOutputs(makeConfig({ sources: ['osv-github'] }));
+
+    expect(Number(filtered.get('remediation-count'))).toBeLessThanOrEqual(
+      Number(unfiltered.get('remediation-count'))
+    );
+  });
+
+  it('remediation.exclude reduces remediation count when a vulnerable package is excluded', async () => {
+    const baseline = await collectRemediateOutputs(makeConfig());
+    const baselineCount = Number(baseline.get('remediation-count'));
+
+    if (baselineCount === 0) {
+      // No remediations available from backend — cannot verify exclude effect.
+      throw Error("No remediations available from backend.")
+    }
+
+    // jackson-databind 2.15.0 is the known-vulnerable dep in the fixture with available fixes.
+    const withExclude = await collectRemediateOutputs(
+      makeConfig({ remediation: { exclude: ['pkg:maven/com.fasterxml.jackson.core/jackson-databind'] } }),
+    );
+
+    expect(Number(withExclude.get('remediation-count'))).toBeLessThan(baselineCount);
   });
 });

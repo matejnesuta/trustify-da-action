@@ -49,7 +49,7 @@ async function setupFixture(fixtureName: string): Promise<string> {
 // ---------------------------------------------------------------------------
 
 describe('Gradle — TOML centralized versions (e2e)', () => {
-  beforeAll(() => setupFixture('vulnerable'));
+  beforeAll(async () => { await setupFixture('vulnerable'); });
 
   it('finds remediations for a Gradle TOML catalog with version.ref entries', async () => {
     const outputs = new Map<string, unknown>();
@@ -67,7 +67,7 @@ describe('Gradle — TOML centralized versions (e2e)', () => {
 // ---------------------------------------------------------------------------
 
 describe('Gradle — inline versions (e2e)', () => {
-  beforeAll(() => setupFixture('inline'));
+  beforeAll(async () => { await setupFixture('inline'); });
 
   it('finds remediations for a Gradle TOML catalog with inline version entries', async () => {
     const outputs = new Map<string, unknown>();
@@ -85,7 +85,7 @@ describe('Gradle — inline versions (e2e)', () => {
 // ---------------------------------------------------------------------------
 
 describe('Gradle — no matching remediations (e2e)', () => {
-  beforeAll(() => setupFixture('safe'));
+  beforeAll(async () => { await setupFixture('safe'); });
 
   it('returns zero remediations when the workspace has no TOML manifest', async () => {
     const outputs = new Map<string, unknown>();
